@@ -1,0 +1,20 @@
+{
+  "name": "mern-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MERN portfolio: public site, admin panel and API",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix admin && npm install --prefix frontend",
+    "setup": "node scripts/setup-env.js",
+    "dev": "concurrently -n backend,admin,frontend -c green,magenta,cyan \"npm run dev --prefix backend\" \"npm run dev --prefix admin\" \"npm run dev --prefix frontend\"",
+    "build": "npm run build --prefix admin && npm run build --prefix frontend",
+    "test": "npm test --prefix backend",
+    "seed": "node backend/src/seed/seed.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.4"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
