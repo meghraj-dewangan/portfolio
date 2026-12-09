@@ -6,6 +6,7 @@ import { buttonClass, IconButton } from '../components/ui/Button.jsx';
 import { Popover } from '../components/ui/Popover.jsx';
 import { env } from '../config/env.js';
 import { useLogout, useMe } from '../features/auth/auth.js';
+import { useModuleAlerts } from '../features/notifications/notifications.js';
 import { NotificationBell } from '../features/notifications/NotificationBell.jsx';
 import { useNotificationStream } from '../features/notifications/useNotificationStream.js';
 import { api } from '../lib/api.js';
@@ -17,7 +18,7 @@ import { ThemeToggle } from './ThemeToggle.jsx';
 
 const COLLAPSE_KEY = 'pf-admin-sidebar';
 
-function Sidebar({ collapsed, isOwner, unreadMessages, onNavigate }) {
+function Sidebar({ collapsed, isOwner, unreadMessages, alerts, onNavigate }) {
   return (
     <nav className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-3" aria-label="Main">
       {NAVIGATION.map((group) => (
@@ -50,6 +51,16 @@ function Sidebar({ collapsed, isOwner, unreadMessages, onNavigate }) {
                   >
                     <Icon className="size-4 shrink-0" />
                     <span className={cn('flex-1 truncate', collapsed && 'sr-only')}>{label}</span>
+                    {badge !== 'messages' && alerts[to] > 0 && (
+                      <span
+                        role="img"
+                        aria-label={`New in ${label}`}
+                        className={cn(
+                          'size-2 shrink-0 rounded-full bg-accent ring-2 ring-surface',
+                          collapsed && 'absolute top-1 right-2',
+                        )}
+                      />
+                    )}
                     {badge === 'messages' && unreadMessages > 0 && (
                       <span
                         className={cn(
@@ -127,6 +138,7 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [drawer, setDrawer] = useState(false);
   useNotificationStream();
+  const alerts = useModuleAlerts();
 
   const unread = useQuery({
     queryKey: ['messages', 'unread-count'],
@@ -141,7 +153,7 @@ export default function AdminLayout() {
     setCollapsed(!collapsed);
   };
 
-  const sidebarProps = { isOwner: me.role === 'owner', unreadMessages: unread.data ?? 0 };
+  const sidebarProps = { isOwner: me.role === 'owner', unreadMessages: unread.data ?? 0, alerts: alerts.modules };
 
   return (
     <div className="min-h-dvh">
@@ -174,8 +186,9 @@ export default function AdminLayout() {
 
       <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-14' : 'lg:pl-56')}>
         <header className="sticky top-0 z-20 flex h-13 items-center gap-2 border-b bg-surface/85 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur sm:pr-[max(1.25rem,env(safe-area-inset-right))] sm:pl-[max(1.25rem,env(safe-area-inset-left))]">
-          <IconButton label="Open menu" className="lg:hidden" onClick={() => setDrawer(true)}>
+          <IconButton label="Open menu" className="relative lg:hidden" onClick={() => setDrawer(true)}>
             <Menu className="size-4.5" />
+            {alerts.total > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-accent ring-2 ring-surface" />}
           </IconButton>
           <IconButton label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="max-lg:hidden" onClick={toggle}>
             {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}

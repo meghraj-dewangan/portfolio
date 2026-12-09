@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Download, HardDrive, Mail, ShieldAlert, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../../lib/api.js';
 
@@ -22,6 +23,32 @@ export function useNotifications({ page = 1, limit = 8, unread = false } = {}) {
     refetchInterval: 60_000,
     placeholderData: (previous) => previous,
   });
+}
+
+/** Unread notifications per admin module, e.g. { '/messages': 2, '/ai-access': 1 }. */
+export function useModuleAlerts() {
+  const client = useQueryClient();
+  const { pathname } = useLocation();
+  const module = '/' + (pathname.split('/')[1] || '');
+
+  const summary = useQuery({
+    queryKey: ['notifications', 'summary'],
+    queryFn: async () => (await api.get('/admin/notifications/summary')).data.data,
+    refetchInterval: 60_000,
+  });
+  const modules = summary.data?.modules ?? {};
+  const waiting = modules[module] ?? 0;
+
+  // being on a module means its news has been seen, also when it arrives while open
+  useEffect(() => {
+    if (!waiting) return;
+    api
+      .patch('/admin/notifications/read-module', { path: module })
+      .then(() => client.invalidateQueries({ queryKey: ['notifications'] }))
+      .catch(() => {});
+  }, [waiting, module, client]);
+
+  return { modules, total: summary.data?.total ?? 0 };
 }
 
 export function useNotificationActions() {

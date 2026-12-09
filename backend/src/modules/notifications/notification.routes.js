@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ensureId } from '../../middlewares/validate.js';
-import { notFound } from '../../utils/ApiError.js';
+import { ApiError, notFound } from '../../utils/ApiError.js';
 import { Notification } from './notification.model.js';
 import { openStream, serializeNotification } from './notification.service.js';
 
@@ -26,6 +26,32 @@ router.get('/', async (req, res) => {
 });
 
 router.get('/stream', openStream);
+
+// "/projects/abc?x=1" and "/projects" both belong to the module "/projects"
+const moduleOf = (link) => {
+  const path = String(link || '/').split(/[?#]/)[0];
+  return '/' + (path.split('/')[1] || '');
+};
+
+// unread count per admin module, so the sidebar can show a dot on each
+router.get('/summary', async (_req, res) => {
+  const unread = await Notification.find({ isRead: false }).select('link').lean();
+  const modules = {};
+  for (const { link } of unread) {
+    const key = moduleOf(link);
+    modules[key] = (modules[key] || 0) + 1;
+  }
+  res.json({ success: true, data: { total: unread.length, modules } });
+});
+
+// opening a module counts as seeing what arrived there
+router.patch('/read-module', async (req, res) => {
+  const path = String(req.body?.path || '');
+  if (!/^\/[a-z0-9-]*$/i.test(path)) throw new ApiError(400, 'Invalid module path');
+  const link = path === '/' ? /^\/?([?#].*)?$/ : new RegExp(`^${path}(/|\\?|#|$)`);
+  const result = await Notification.updateMany({ isRead: false, link }, { isRead: true }, { timestamps: false });
+  res.json({ success: true, data: { updated: result.modifiedCount } });
+});
 
 // timestamps: false keeps the list order stable when something is only marked as read
 router.patch('/read-all', async (_req, res) => {

@@ -1,4 +1,5 @@
 import { ArrowUp, ArrowUpRight, Download, Mail, MapPin, Phone } from 'lucide-react';
+import { Link } from 'react-router';
 import { navSections } from '../../features/portfolio/usePortfolio.js';
 import { useSectionNav } from '../../hooks/useSectionNav.js';
 import { useInstallApp } from '../../lib/pwa.js';
@@ -79,6 +80,12 @@ export function Footer({ data }) {
             © {new Date().getFullYear()} {profile.name || settings.siteName}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-5">
+            <Link to="/privacy-policy" className="py-1 font-medium hover:text-accent-text">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="py-1 font-medium hover:text-accent-text">
+              Terms
+            </Link>
             {install && (
               <button type="button" onClick={install} className="inline-flex items-center gap-1.5 py-1 font-medium hover:text-accent-text">
                 <Download className="size-3.5" /> Install app

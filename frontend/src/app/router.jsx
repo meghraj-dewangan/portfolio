@@ -16,6 +16,8 @@ export const router = createBrowserRouter([
       { index: true, Component: HomePage },
       { path: 'projects', lazy: lazy(() => import('../pages/ProjectsPage.jsx')) },
       { path: 'projects/:slug', lazy: lazy(() => import('../pages/ProjectDetailPage.jsx')) },
+      { path: 'privacy-policy', lazy: lazy(() => import('../pages/PrivacyPolicyPage.jsx')) },
+      { path: 'terms', lazy: lazy(() => import('../pages/TermsPage.jsx')) },
       { path: '*', lazy: lazy(() => import('../pages/NotFoundPage.jsx')) },
     ],
   },
